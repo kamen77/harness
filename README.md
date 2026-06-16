@@ -30,7 +30,10 @@ Anthropic-compatible HTTP providers are available for real model runs.
 py -m unittest discover -v
 py -m pico_harness bench
 py -m pico_harness run --prompt "Summarize this repository" --backend echo
+py -m pico_harness serve --host 127.0.0.1 --port 8765
 ```
+
+Then open `http://127.0.0.1:8765` in your browser to use the web console.
 
 For live providers:
 
@@ -54,12 +57,33 @@ pico_harness/
   eval.py        Built-in benchmark runner
   memory.py      Structured memory store
   models.py      Deterministic and HTTP model backends
+  service.py     Shared application service
   tools.py       Tool registry and built-in tools
+  web.py         Local web server
+  static/        Console HTML, CSS, and JS
 tests/
   test_harness.py
 benchmarks/
   builtin_cases.json
 ```
+
+## Web Console
+
+The local console exposes four workflows:
+
+- Run a prompt with `echo`, `openai`, or `anthropic` backend.
+- Inspect final output, attempts, tool steps, failure category, and full trace.
+- Run the six built-in benchmark cases.
+- Add and recall structured memory records.
+
+## Chinese Guide
+
+See [docs/简历包装与使用指南.md](docs/简历包装与使用指南.md) for:
+
+- resume positioning
+- interview talking points
+- practical use cases
+- CLI and web usage in Chinese
 
 ## Acceptance Checks
 
@@ -67,4 +91,3 @@ benchmarks/
 py -m unittest discover -v
 py -m pico_harness bench
 ```
-

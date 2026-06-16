@@ -12,6 +12,8 @@ Pico Harness is organized as a small Python package:
 - `audit`: trace events and metric summaries.
 - `eval`: reproducible benchmark cases.
 - `cli`: command-line entry points.
+- `service`: shared application service for CLI and web.
+- `web`: local HTTP server plus static console assets.
 
 ## Runtime Modes
 
@@ -78,5 +80,4 @@ The built-in benchmark reports:
 - `failure_category`
 - `trace`
 
-The initial suite contains six deterministic cases and the automated test suite contains 86 tests.
-
+The initial suite contains six deterministic cases and the automated test suite contains 96 tests.

@@ -18,3 +18,5 @@ pico-harness = "pico_harness.cli:main"
 [tool.setuptools.packages.find]
 include = ["pico_harness*"]
 
+[tool.setuptools.package-data]
+"pico_harness" = ["static/*"]

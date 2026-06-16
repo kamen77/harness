@@ -5,6 +5,7 @@ import io
 import json
 import tempfile
 import unittest
+from http import HTTPStatus
 from pathlib import Path
 from unittest.mock import patch
 
@@ -28,6 +29,8 @@ from pico_harness.models import (
 )
 from pico_harness.tools import RuntimeContext, ToolResult, ToolState, ToolRegistry, build_default_registry, redact
 from pico_harness.cli import main
+from pico_harness.service import AppService, ServiceConfig
+from pico_harness.web import build_handler
 
 
 class ContextTests(unittest.TestCase):
@@ -368,6 +371,164 @@ class CliTests(unittest.TestCase):
             exit_code = main(["bench"])
         self.assertEqual(exit_code, 0)
         self.assertIn("pass_rate=", output.getvalue())
+
+    def test_serve_cli_requires_manual_stop(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("pico_harness.cli.serve_web_console", return_value=0) as mocked:
+                exit_code = main(["serve", "--workspace", tmp, "--port", "9000"])
+        self.assertEqual(exit_code, 0)
+        mocked.assert_called_once()
+
+
+class ServiceTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.service = AppService(
+            ServiceConfig(
+                workspace_root=self.root,
+                memory_path=self.root / ".pico" / "memory.jsonl",
+                cache_path=self.root / ".pico" / "cache.json",
+            )
+        )
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_status_reports_registry_info(self) -> None:
+        status = self.service.status()
+        self.assertEqual(status["tool_count"], 7)
+        self.assertIn("echo", status["providers"])
+        self.assertEqual(status["benchmark_cases"], 6)
+
+    def test_run_prompt_returns_result_payload(self) -> None:
+        result = self.service.run_prompt(prompt="hello", backend="echo", runtime="writable")
+        self.assertTrue(result["success"])
+        self.assertEqual(result["output"], "echo: hello")
+
+    def test_add_and_recall_memory(self) -> None:
+        item = self.service.add_memory(text="budget memo", scope="task", tags=["budget"])
+        self.assertEqual(item["scope"], "task")
+        recalled = self.service.recall_memory(query="budget", limit=5)
+        self.assertEqual(len(recalled), 1)
+        self.assertIn("budget memo", recalled[0]["text"])
+
+    def test_recall_recent_without_query(self) -> None:
+        self.service.add_memory(text="first", scope="session")
+        self.service.add_memory(text="second", scope="session")
+        recalled = self.service.recall_memory(query="", limit=1)
+        self.assertEqual(len(recalled), 1)
+        self.assertEqual(recalled[0]["text"], "second")
+
+    def test_run_benchmark_payload(self) -> None:
+        report = self.service.run_benchmark()
+        self.assertEqual(len(report["cases"]), 6)
+        self.assertEqual(report["pass_rate"], 1.0)
+
+
+class WebTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.service = AppService(
+            ServiceConfig(
+                workspace_root=self.root,
+                memory_path=self.root / ".pico" / "memory.jsonl",
+                cache_path=self.root / ".pico" / "cache.json",
+            )
+        )
+        self.handler_cls = build_handler(self.service)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_handler_get_state(self) -> None:
+        payloads: list[tuple[HTTPStatus, dict]] = []
+
+        class FakeGetHandler(self.handler_cls):
+            def __init__(self):
+                pass
+
+            def _send_json(self, payload, *, status=HTTPStatus.OK):
+                payloads.append((status, payload))
+
+            def _send_asset(self, name, content_type):
+                raise AssertionError("asset route not expected")
+
+            def send_error(self, code, message=None):
+                raise AssertionError(f"unexpected error {code} {message}")
+
+        handler = FakeGetHandler()
+        handler.path = "/api/state"
+        handler.do_GET()
+        self.assertEqual(payloads[0][0], HTTPStatus.OK)
+        self.assertEqual(payloads[0][1]["tool_count"], 7)
+
+    def test_handler_post_run(self) -> None:
+        payloads: list[tuple[HTTPStatus, dict]] = []
+
+        class FakePostHandler(self.handler_cls):
+            def __init__(self):
+                pass
+
+            def _read_json(self):
+                return {"prompt": "hello", "backend": "echo", "runtime": "writable"}
+
+            def _send_json(self, payload, *, status=HTTPStatus.OK):
+                payloads.append((status, payload))
+
+            def send_error(self, code, message=None):
+                raise AssertionError(f"unexpected error {code} {message}")
+
+        handler = FakePostHandler()
+        handler.path = "/api/run"
+        handler.do_POST()
+        self.assertEqual(payloads[0][0], HTTPStatus.OK)
+        self.assertEqual(payloads[0][1]["output"], "echo: hello")
+
+    def test_handler_post_memory(self) -> None:
+        payloads: list[tuple[HTTPStatus, dict]] = []
+
+        class FakeMemoryHandler(self.handler_cls):
+            def __init__(self):
+                pass
+
+            def _read_json(self):
+                return {"text": "trace note", "scope": "session", "tags": ["trace"]}
+
+            def _send_json(self, payload, *, status=HTTPStatus.OK):
+                payloads.append((status, payload))
+
+            def send_error(self, code, message=None):
+                raise AssertionError(f"unexpected error {code} {message}")
+
+        handler = FakeMemoryHandler()
+        handler.path = "/api/memory"
+        handler.do_POST()
+        self.assertEqual(payloads[0][0], HTTPStatus.CREATED)
+        self.assertEqual(payloads[0][1]["text"], "trace note")
+
+    def test_handler_invalid_backend_returns_bad_request(self) -> None:
+        payloads: list[tuple[HTTPStatus, dict]] = []
+
+        class FakeBadHandler(self.handler_cls):
+            def __init__(self):
+                pass
+
+            def _read_json(self):
+                return {"prompt": "hello", "backend": "missing", "runtime": "writable"}
+
+            def _send_json(self, payload, *, status=HTTPStatus.OK):
+                payloads.append((status, payload))
+
+            def send_error(self, code, message=None):
+                raise AssertionError(f"unexpected error {code} {message}")
+
+        handler = FakeBadHandler()
+        handler.path = "/api/run"
+        handler.do_POST()
+        self.assertEqual(payloads[0][0], HTTPStatus.BAD_REQUEST)
+        self.assertIn("Unknown backend", payloads[0][1]["error"])
 
 
 class GeneratedCoverageTests(unittest.TestCase):

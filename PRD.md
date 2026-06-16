@@ -65,12 +65,13 @@ Pico Harness 是面向代码仓库长链路任务开发的本地 Agent Harness�
 
 ## 页面与接口结构
 
-本项目为本地 CLI / Python SDK，不提供 Web 页面。
+本项目提供本地 CLI、Python SDK 和 Web Console 三类使用入口。
 
 - `py -m pico_harness run`：运行单次任务。
 - `py -m pico_harness bench`：运行内置 benchmark。
 - `py -m pico_harness memory add`：写入结构化记忆。
 - `py -m pico_harness memory recall`：召回结构化记忆。
+- `py -m pico_harness serve`：启动本地 Web Console。
 
 ## 非功能性需求
 
@@ -78,4 +79,3 @@ Pico Harness 是面向代码仓库长链路任务开发的本地 Agent Harness�
 - 测试不依赖外部网络或真实 API key。
 - 所有工具副作用默认受工作区和运行模式限制。
 - 输出 trace 可序列化，便于后续审计与回归对比。
-

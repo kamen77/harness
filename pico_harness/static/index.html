@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pico Harness Console</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">PH</div>
+          <div class="brand-copy">
+            <h1>Pico Harness Console</h1>
+            <p id="workspaceText">Loading workspace...</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="refreshButton" class="icon-button" type="button" title="刷新状态">↻</button>
+          <div class="status-group">
+            <span class="chip" id="memoryCount">0 memories</span>
+            <span class="chip" id="toolCount">0 tools</span>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="band">
+          <div class="band-header">
+            <div>
+              <h2>任务运行</h2>
+              <div class="metric-row">
+                <span class="metric" id="runStatus">Idle</span>
+                <span class="metric" id="runAttempts">Attempts -</span>
+                <span class="metric" id="runToolSteps">Tool steps -</span>
+                <span class="metric" id="runFailure">Failure -</span>
+              </div>
+            </div>
+            <button id="fillPromptButton" class="ghost-button" type="button" title="填充示例任务">示例</button>
+          </div>
+          <div class="band-grid band-grid-wide">
+            <form id="runForm" class="surface form-grid">
+              <div class="field-row">
+                <label>
+                  <span>Backend</span>
+                  <select id="backendInput" name="backend">
+                    <option value="echo">echo</option>
+                    <option value="openai">openai</option>
+                    <option value="anthropic">anthropic</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Model</span>
+                  <input id="modelInput" name="model" type="text" placeholder="可留空" />
+                </label>
+                <label>
+                  <span>Runtime</span>
+                  <select id="runtimeInput" name="runtime">
+                    <option value="writable">writable</option>
+                    <option value="read_only">read_only</option>
+                    <option value="ephemeral">ephemeral</option>
+                  </select>
+                </label>
+              </div>
+              <label class="full-width">
+                <span>Prompt</span>
+                <textarea id="promptInput" name="prompt" rows="9" placeholder="输入任务，例如：Summarize this repository and list the safety controls."></textarea>
+              </label>
+              <div class="action-row">
+                <button class="primary-button" type="submit" title="运行任务">▶ Run</button>
+              </div>
+            </form>
+
+            <div class="console-grid">
+              <section class="surface">
+                <div class="surface-header">
+                  <h3>输出</h3>
+                </div>
+                <pre id="runOutput" class="console-output">等待运行...</pre>
+              </section>
+              <section class="surface">
+                <div class="surface-header">
+                  <h3>Trace</h3>
+                </div>
+                <ol id="traceList" class="trace-list"></ol>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <section class="band">
+          <div class="band-header">
+            <div>
+              <h2>Benchmark</h2>
+              <div class="metric-row">
+                <span class="metric" id="benchPassRate">Pass rate -</span>
+                <span class="metric" id="benchAttempts">Attempts -</span>
+                <span class="metric" id="benchToolSteps">Tool steps -</span>
+              </div>
+            </div>
+            <button id="benchButton" class="primary-button" type="button" title="运行内置基准">⟳ Bench</button>
+          </div>
+          <div class="surface">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Case</th>
+                    <th>Status</th>
+                    <th>Attempts</th>
+                    <th>Tool Steps</th>
+                    <th>Failure</th>
+                  </tr>
+                </thead>
+                <tbody id="benchTableBody">
+                  <tr>
+                    <td colspan="5" class="empty-cell">还没有运行 benchmark。</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="band">
+          <div class="band-header">
+            <div>
+              <h2>Memory</h2>
+              <div class="metric-row">
+                <span class="metric" id="memoryStatus">Recent notes</span>
+              </div>
+            </div>
+          </div>
+          <div class="band-grid">
+            <form id="memoryAddForm" class="surface form-grid">
+              <div class="surface-header">
+                <h3>写入</h3>
+              </div>
+              <div class="field-row">
+                <label>
+                  <span>Scope</span>
+                  <select id="memoryScopeInput" name="scope">
+                    <option value="session">session</option>
+                    <option value="task">task</option>
+                    <option value="file">file</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Tags</span>
+                  <input id="memoryTagsInput" name="tags" type="text" placeholder="budget, trace" />
+                </label>
+              </div>
+              <label class="full-width">
+                <span>Text</span>
+                <textarea id="memoryTextInput" name="text" rows="6" placeholder="记录可复用的任务摘要或文件总结。"></textarea>
+              </label>
+              <div class="action-row">
+                <button class="primary-button" type="submit" title="写入记忆">＋ Add</button>
+              </div>
+            </form>
+
+            <section class="surface form-grid">
+              <div class="surface-header">
+                <h3>召回</h3>
+              </div>
+              <form id="memorySearchForm" class="form-grid">
+                <div class="field-row">
+                  <label class="grow">
+                    <span>Query</span>
+                    <input id="memoryQueryInput" name="query" type="text" placeholder="budget, file summary, trace" />
+                  </label>
+                  <label>
+                    <span>Limit</span>
+                    <input id="memoryLimitInput" name="limit" type="number" min="1" max="20" value="8" />
+                  </label>
+                </div>
+                <div class="action-row">
+                  <button class="ghost-button" type="submit" title="召回记忆">⌕ Recall</button>
+                </div>
+              </form>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Scope</th>
+                      <th>Tags</th>
+                      <th>Freshness</th>
+                      <th>Text</th>
+                    </tr>
+                  </thead>
+                  <tbody id="memoryTableBody">
+                    <tr>
+                      <td colspan="4" class="empty-cell">还没有记忆。</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

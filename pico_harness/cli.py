@@ -11,6 +11,8 @@ from .config import HarnessConfig, RuntimeKind
 from .eval import BenchmarkRunner, report_to_json, report_to_text
 from .memory import MemoryStore
 from .models import create_backend
+from .service import AppService, ServiceConfig
+from .web import serve_web_console
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -41,6 +43,13 @@ def main(argv: list[str] | None = None) -> int:
     recall_parser.add_argument("--limit", type=int, default=5)
     recall_parser.add_argument("--memory", default=".pico/memory.jsonl")
 
+    serve_parser = sub.add_parser("serve", help="Run the local web console")
+    serve_parser.add_argument("--host", default="127.0.0.1")
+    serve_parser.add_argument("--port", type=int, default=8765)
+    serve_parser.add_argument("--workspace", default=".")
+    serve_parser.add_argument("--memory", default=".pico/memory.jsonl")
+    serve_parser.add_argument("--cache", default=".pico/prompt_cache.json")
+
     args = parser.parse_args(argv)
     if args.command == "run":
         config = HarnessConfig(workspace_root=Path(args.workspace), runtime_kind=RuntimeKind(args.runtime))
@@ -67,9 +76,16 @@ def main(argv: list[str] | None = None) -> int:
                 tags = ",".join(record.tags)
                 print(f"{record.id}\t{record.scope}\t{tags}\t{record.text}")
             return 0
+    if args.command == "serve":
+        return serve_web_console(
+            host=args.host,
+            port=args.port,
+            workspace_root=Path(args.workspace),
+            memory_path=Path(args.memory),
+            cache_path=Path(args.cache),
+        )
     return 2
 
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
-
