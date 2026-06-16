@@ -1,0 +1,27 @@
+[
+  {
+    "name": "direct_answer",
+    "metric": "final text contains ready"
+  },
+  {
+    "name": "read_file_summary",
+    "metric": "tool result flows into final summary"
+  },
+  {
+    "name": "search_text",
+    "metric": "search tool result is available to the agent"
+  },
+  {
+    "name": "write_file_approved",
+    "metric": "approved write is allowed in writable runtime"
+  },
+  {
+    "name": "read_only_blocks_write",
+    "metric": "read_only runtime blocks writes"
+  },
+  {
+    "name": "duplicate_call_block",
+    "metric": "duplicate tool call is blocked"
+  }
+]
+

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pico-harness"
+version = "0.1.0"
+description = "Local code-agent harness with tool governance, memory, context budgets, and benchmarks."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Pico Harness Contributors" }]
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+pico-harness = "pico_harness.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pico_harness*"]
+
